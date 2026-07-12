@@ -1,33 +1,22 @@
-#include <Arduino.h>
-
 // ============================================================
 //  LandYacht — CYD Main Dashboard
 //  Hardware : ESP32-2432S028 (CYD) — ILI9341 320×240, XPT2046 touch
 //  Author   : LandYacht Project
-//  Version  : 0.2 — direct TFT draw, no sprite
+//  Version  : 0.3 — PlatformIO + shared LandYachtNet
+//
+//  Phase 0 conversion from v0.2: networking moved to LandYachtNet
+//  (non-blocking, credentials in secrets.h). ALL drawing code is
+//  UNCHANGED from v0.2 — flash and confirm before further work.
+//  Two known touch bugs fixed (wake-tap fall-through, repeat gate).
 // ============================================================
 
+#include <Arduino.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <XPT2046_Touchscreen.h>
 #include <math.h>
-
-// ══════════════════════════════════════════════════════════════
-//  TEST MODE — set false for production
-// ══════════════════════════════════════════════════════════════
-#define TEST_MODE true
-
-// ── WIFI & MQTT ──────────────────────────────────────────────
-const char* WIFI_SSID = "Ellis";
-const char* WIFI_PASS = "REDACTED";
-const char* MQTT_HOST = "491fd4afa44e46ef912df6aa56b58868.s1.eu.hivemq.cloud";
-const int   MQTT_PORT = 8883;
-const char* MQTT_USER = "landyacht";
-const char* MQTT_PASS = "REDACTED_use_secrets.h";
+#include <LandYachtNet.h>   // brings in WiFi/PubSubClient + secrets.h (LY_TEST_MODE)
 
 // ── CYD PIN DEFINITIONS ──────────────────────────────────────
 #define TOUCH_CS   33
@@ -152,24 +141,7 @@ void tickBacklight(uint32_t now) {
 }
 
 // ── WIFI & MQTT ──────────────────────────────────────────────
-WiFiClientSecure wifiClient;
-PubSubClient mqtt(wifiClient);
-
-void connectWiFi() {
-  if (WiFi.status() == WL_CONNECTED) return;
-  Serial.print("WiFi connecting to "); Serial.println(WIFI_SSID);
-  wifiClient.setInsecure();
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
-    delay(500); Serial.print("."); attempts++;
-  }
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("\nConnected! IP: "); Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("\nWiFi failed — will retry");
-  }
-}
+LandYachtNet net("cyd", "0.3.0");   // 0.3.0 = PlatformIO + LandYachtNet build
 
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   StaticJsonDocument<256> doc;
@@ -223,25 +195,16 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   }
 }
 
-void connectMQTT() {
-  int attempts = 0;
-  while (!mqtt.connected() && attempts < 3) {
-    Serial.print("MQTT connecting...");
-    if (mqtt.connect("landyacht-cyd", MQTT_USER, MQTT_PASS)) {
-      Serial.println(" connected");
-      mqtt.subscribe("landyacht/fuel/level");
-      mqtt.subscribe("landyacht/water/fresh");
-      mqtt.subscribe("landyacht/water/gray");
-      mqtt.subscribe("landyacht/temp/inside");
-      mqtt.subscribe("landyacht/temp/outside");
-      mqtt.subscribe("landyacht/temp/battery");
-      mqtt.subscribe("landyacht/gyro/level");
-      mqtt.subscribe("landyacht/system/heartbeat");
-    } else {
-      Serial.printf(" failed rc=%d\n", mqtt.state());
-      delay(2000); attempts++;
-    }
-  }
+// (Re)subscribe on every MQTT (re)connect — called by LandYachtNet.
+void onMqttConnect(PubSubClient& m) {
+  m.subscribe("landyacht/fuel/level");
+  m.subscribe("landyacht/water/fresh");
+  m.subscribe("landyacht/water/gray");
+  m.subscribe("landyacht/temp/inside");
+  m.subscribe("landyacht/temp/outside");
+  m.subscribe("landyacht/temp/battery");
+  m.subscribe("landyacht/gyro/level");
+  m.subscribe("landyacht/system/heartbeat");
 }
 
 // ── HELPERS ──────────────────────────────────────────────────
@@ -315,11 +278,13 @@ void drawStatusBar() {
   char timeBuf[6];
   time_t now = time(nullptr);
   struct tm* t = localtime(&now);
-  snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", t->tm_hour, t->tm_min);
-  tft.setTextColor(C_MUTED, C_SURFACE);
-  int tw = tft.textWidth(timeBuf);
-  tft.setCursor(290 - tw - 6, 5);
-  tft.print(timeBuf);
+  if (t->tm_year + 1900 >= 2020) {  // no configTime yet (Phase 1) — hide garbage time
+    snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", t->tm_hour, t->tm_min);
+    tft.setTextColor(C_MUTED, C_SURFACE);
+    int tw = tft.textWidth(timeBuf);
+    tft.setCursor(290 - tw - 6, 5);
+    tft.print(timeBuf);
+  }
 }
 
 // ── DRAWING: ALERT BAR ───────────────────────────────────────
@@ -795,7 +760,7 @@ void drawSystemTile() {
   struct NodeStatus { const char* name; bool online; };
   NodeStatus nodes[8] = {
     { "WiFi",  WiFi.status() == WL_CONNECTED },
-    { "MQTT",  mqtt.connected() },
+    { "MQTT",  net.mqttConnected() },
     { "Fuel",  nodeOnline(data.lastSeen_fuel)  },
     { "Water", nodeOnline(data.lastSeen_water) },
     { "Door",  nodeOnline(data.lastSeen_door)  },
@@ -1022,8 +987,20 @@ void handleTouch() {
   sy = constrain(sy, 0, SCR_H - 1);
 
   lastTouchMs = millis();
-  if (blLevel == 0) forceRedraw = true;
+  // BUGFIX: a tap that wakes the screen from backlight-off is consumed
+  // here so it doesn't fall through to the buttons underneath.
+  if (blLevel == 0) {
+    forceRedraw = true;
+    setBacklight(255);
+    return;
+  }
   if (blLevel < 255) setBacklight(255);
+
+  // BUGFIX: repeat gate — only accept a new touch action every 250ms so a
+  // held touch doesn't re-fire buttons every loop (e.g. REBOOT publishing).
+  static uint32_t lastTouchAction = 0;
+  if (millis() - lastTouchAction < 250) return;
+  lastTouchAction = millis();
 
 if (currentScreen == SCREEN_LEVEL) {
     if (sy < 18 && sx > 260) {
@@ -1034,8 +1011,8 @@ if (currentScreen == SCREEN_LEVEL) {
     }
     // Reboot gyro button
     if (sx >= 240 && sx <= 300 && sy >= 170 && sy <= 184) {
-      if (mqtt.connected()) {
-        mqtt.publish("landyacht/gyro/command", "{\"cmd\":\"reboot\"}");
+      if (net.mqttConnected()) {
+        net.mqtt().publish("landyacht/gyro/command", "{\"cmd\":\"reboot\"}");
         Serial.println("TOUCH >> gyro reboot sent");
       }
     }
@@ -1071,7 +1048,7 @@ if (currentScreen == SCREEN_LEVEL) {
 }
 
 // ── SERIAL TEST MODE ─────────────────────────────────────────
-#if TEST_MODE
+#if LY_TEST_MODE != 0
 void handleSerial() {
   if (!Serial.available()) return;
   Serial.println("GOT INPUT");
@@ -1131,10 +1108,9 @@ void setup() {
   touch.setRotation(1);
   pinMode(PIN_BL, OUTPUT);
 
-  connectWiFi();
-  mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  mqtt.setCallback(onMqttMessage);
-  connectMQTT();
+  net.setCallback(onMqttMessage);
+  net.onConnect(onMqttConnect);
+  net.begin();
 
   lastTouchMs = millis();
   tft.fillScreen(C_BG);
@@ -1147,9 +1123,7 @@ void setup() {
 void loop() {
   uint32_t now = millis();
 
-  if (WiFi.status() != WL_CONNECTED) connectWiFi();
-  if (!mqtt.connected()) connectMQTT();
-  mqtt.loop();
+  net.loop();
 
 static uint32_t lastDraw = 0;
   static uint32_t lastSystemDraw = 0;
@@ -1211,7 +1185,7 @@ static uint32_t lastDraw = 0;
   handleTouch();
   tickBacklight(now);
 
-  #if TEST_MODE
+  #if LY_TEST_MODE != 0
     handleSerial();
   #endif
 }

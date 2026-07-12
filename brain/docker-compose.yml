@@ -1,0 +1,36 @@
+# ============================================================
+#  LandYacht — Mock Brain
+#  The "brain" is defined as this Docker stack, not a piece of
+#  hardware. Runs on your Mac today; the identical file later
+#  runs on a Pi Zero 2 W (or any Linux box) in the van.
+#
+#  Start:  docker compose up -d
+#  Logs:   docker compose logs -f
+#  Stop:   docker compose down
+# ============================================================
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: landyacht-broker
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT — nodes connect here
+      - "9001:9001"   # MQTT over WebSockets — for the future web dashboard
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+
+  # --- History logger (Phase 2 — uncomment when we build it) ---
+  # logger:
+  #   build: ./logger
+  #   container_name: landyacht-logger
+  #   restart: unless-stopped
+  #   depends_on: [broker]
+  #   volumes:
+  #     - logger-data:/data
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
+  # logger-data:

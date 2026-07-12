@@ -20,12 +20,12 @@
 #define TEST_MODE true
 
 // ── WIFI & MQTT ──────────────────────────────────────────────
-const char* WIFI_SSID = "Ellis";
+const char* WIFI_SSID = "REDACTED_see_secrets.h";
 const char* WIFI_PASS = "REDACTED";
-const char* MQTT_HOST = "491fd4afa44e46ef912df6aa56b58868.s1.eu.hivemq.cloud";
+const char* MQTT_HOST = "REDACTED_see_secrets.h";
 const int   MQTT_PORT = 8883;
-const char* MQTT_USER = "landyacht";
-const char* MQTT_PASS = "REDACTED_use_secrets.h";
+const char* MQTT_USER = "REDACTED_see_secrets.h";
+const char* MQTT_PASS = "REDACTED_see_secrets.h";
 
 // ── CYD PIN DEFINITIONS ──────────────────────────────────────
 #define TOUCH_CS   33

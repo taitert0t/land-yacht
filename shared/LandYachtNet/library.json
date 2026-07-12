@@ -1,0 +1,12 @@
+{
+  "name": "LandYachtNet",
+  "version": "0.1.0",
+  "description": "Shared non-blocking WiFi + MQTT connection manager, heartbeat, and credentials for all LandYacht nodes",
+  "keywords": "landyacht, mqtt, wifi, esp32",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": {
+    "knolleary/PubSubClient": "^2.8",
+    "bblanchon/ArduinoJson": "^6.21.5"
+  }
+}

@@ -1,0 +1,14 @@
+.DS_Store
+__MACOSX
+*.ino.elf
+*.ino.bin
+*.ino.hex
+build/
+.pio/
+libraries/
+
+# Secrets — never commit real credentials. Copy secrets.example.h -> secrets.h
+secrets.h
+**/secrets.h
+.vscode/
+brain/mosquitto/data/

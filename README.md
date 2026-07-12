@@ -79,3 +79,10 @@ Install via Arduino Library Manager or PlatformIO `lib_deps`:
 | XPT2046_Touchscreen | Arduino Library Manager | CYD touch input |
 
 **Note:** TFT_eSPI requires manual `User_Setup.h` configuration for the CYD board — copy from `modules/cyd-dashboard/` if it exists, or use the CYD preset (ILI9341 240x320, HSPI for touch).
+
+## Docs
+- [Data Logging](docs/data-logging.md)
+- [Battery Monitoring](docs/battery-monitoring.md)
+- [Lighting Controls](docs/lighting-controls.md)
+- [OTA Implementation](docs/ota-implementation.md)
+- [Mobile Dashboard](docs/mobile-dashboard.md)
