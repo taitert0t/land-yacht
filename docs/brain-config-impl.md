@@ -1,6 +1,9 @@
-# Brain Config — Implementation Design (fw 0.3.0)
+# Brain Config — Implementation Design (as-built through fw 0.4.2)
 
-Status: **IMPLEMENTATION-READY** (design, 2026-07-11). A separate implementer builds
+Status: **as-built through fw 0.4.2** (originally the fw 0.3.0 implementation design;
+shipped with the §7 verifications passed, plus the 0.4.x logging build on top).
+
+Original status: IMPLEMENTATION-READY (design, 2026-07-11). A separate implementer builds
 from this; it makes `config-design.md` §3 (captive-portal interview + setup mode) and
 §4 (config storage/distribution) buildable. All changes land in `modules/wroom-node/`
 plus one **additive** setter in `shared/LandYachtNet`. Honors `docs/DECISIONS.md` (FIRM):

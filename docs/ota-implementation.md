@@ -1,74 +1,37 @@
-# OTA Implementation
+# OTA — As Built (2026-07-11)
 
-**Applies to:** All 8 sensor nodes (XIAO ESP32-C3)
-**Excludes:** TTGO T-Display (no OTA)
+How wireless firmware updates actually work in the fleet today. (This replaces the
+old Arduino-IDE + Pi-Flask-server plan — no Pi, no HTTP pull; push OTA proved
+sufficient fleet-wide.)
 
-## Arduino IDE — One-Time Setup Per Node (via cable)
-Tools → Partition Scheme → **"Minimal SPIFFS (1.9MB APP with OTA)"**
+## The mechanism
 
-## Every Node Sketch — Required Changes
+- **ArduinoOTA lives in `shared/LandYachtNet`** — every node gets it for free via
+  `net.begin()/loop()`. It starts once WiFi is up and re-arms after reconnects.
+- **Hostname:** `landyacht-<node>` → mDNS `landyacht-<node>.local`.
+- **Password:** `LY_OTA_PASS` in gitignored `shared/LandYachtNet/src/secrets.h`.
+- **Heartbeat carries `fw` + `ip`** (`landyacht/system/heartbeat`) — the broker feed
+  is the live fleet/version registry.
 
-### 1. Includes
-```cpp
-#include <ArduinoOTA.h>
-#include <HTTPUpdate.h>
-```
+## Flashing a node
 
-### 2. In `setup()` after WiFi connects
-```cpp
-ArduinoOTA.setHostname("landyacht-NODENAME");
-ArduinoOTA.setPassword("<LY_OTA_PASS from secrets.h>");
-ArduinoOTA.onEnd([]() { ESP.restart(); });
-ArduinoOTA.begin();
-```
+Every module has a `[env:<node>_ota]` espota env. The `--auth` flag reads the
+**`LY_OTA_PASS` environment variable** (must match secrets.h):
 
-### 3. In `loop()` after `mqtt.loop()`
-```cpp
-ArduinoOTA.handle();
-```
-
-### 4. In MQTT callback
-```cpp
-if (String(topic) == "landyacht/ota/NODENAME") {
-    String url = "";
-    for (int i = 0; i < length; i++) url += (char)payload[i];
-    performOTA(url);
-}
-```
-
-### 5. Add above `setup()`
-```cpp
-void performOTA(String url) {
-    mqtt.publish("landyacht/ota/status", "starting");
-    WiFiClient client;
-    t_httpUpdate_return ret = httpUpdate.update(client, url);
-    if (ret == HTTP_UPDATE_FAILED)
-        mqtt.publish("landyacht/ota/status", "failed");
-}
-```
-
-## Node Reference
-
-| Node | Hostname | OTA Topic |
-|---|---|---|
-| Temp A | `landyacht-tempa` | `landyacht/ota/tempa` |
-| Temp B | `landyacht-tempb` | `landyacht/ota/tempb` |
-| Temp C | `landyacht-tempc` | `landyacht/ota/tempc` |
-| Temp D | `landyacht-tempd` | `landyacht/ota/tempd` |
-| Tank Fresh | `landyacht-tankf` | `landyacht/ota/tankf` |
-| Tank Grey | `landyacht-tankg` | `landyacht/ota/tankg` |
-| Gyro | `landyacht-gyro` | `landyacht/ota/gyro` |
-| Door Servo | `landyacht-door` | `landyacht/ota/door` |
-
-## Pi — Flask Firmware Server (~30 lines)
-Serves `.bin` files over HTTP on port 8080. Drop compiled binaries into firmware folder (Sketch → Export Compiled Binary in Arduino IDE).
-
-Trigger an update:
 ```bash
-mosquitto_pub -t "landyacht/ota/tempa" -m "http://192.168.1.100:8080/firmware/tempa.bin"
+export LY_OTA_PASS=<value from secrets.h>
+cd modules/<module>
+pio run -e <node>_ota -t upload            # e.g. gyro_ota, wroom_ota, cyd_ota
+# mDNS flaky? add: --upload-port <node-ip>
 ```
 
-## Gyro Node — Additional Step (C3 rewrite)
-```cpp
-Wire.begin(6, 7);  // SDA=GPIO6, SCL=GPIO7 — add before mpu.begin()
-```
+## Rules
+
+- **First flash of every node MUST be USB** — OTA only exists once LandYachtNet
+  firmware is on the board.
+- Two OTA app slots are required: `min_spiffs.csv` on the 4MB boards,
+  `default_8MB.csv` on the brain (S3, 8MB).
+- OTA is signal-sensitive; the CYD's PCB antenna is the weakest in the fleet —
+  flash it with decent RSSI.
+- **Rollback:** see `docs/ROLLBACK.md` (the S3 keeps the prior image until the new
+  one commits; a crash-looping build needs a USB reflash).

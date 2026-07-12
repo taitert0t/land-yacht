@@ -1,4 +1,8 @@
 # FLASHING.md — Off-Grid Flash Guide
+
+> **Historical pre-trip guide (2026-07-03) — module paths updated 2026-07-11; for
+> current state see `NODES.md` + `docs/ROLLBACK.md`.**
+
 _Written 2026-07-03 for the camping-trip flash. Everything below was compile-verified but NOT hardware-tested. Read "Before You Leave" tonight — it's 10 minutes and it's the difference between this working and not._
 
 ---
@@ -44,11 +48,12 @@ Open Terminal. Each board is: `cd` into its folder → one command → wait for 
 `shared/LandYachtNet/src/secrets.h`). Before any `pio run -e <node>_ota -t upload`:
 `export LY_OTA_PASS=<value from secrets.h>`
 
-### 1. HUB — the spare XIAO ESP32-C3 (do this one first)
+### 1. HUB/BRAIN — the ESP32-S3-WROOM-1 devkit (do this one first)
 ```
-cd ~/Projects/active/land-yacht/modules/hub-node
-pio run -t upload
+cd ~/Projects/active/land-yacht/modules/wroom-node
+pio run -e wroom -t upload
 ```
+_(The XIAO-C3 `modules/hub-node` prototype is superseded — the brain is the S3 wroom node.)_
 **Instant test, no other hardware needed:** unplug it, plug it into any USB power, and within ~5 seconds a WiFi network called **LandYacht** appears on your phone. That's the whole health check. (The XIAO has no controllable LED — the network appearing IS the heartbeat.)
 
 **Backup hub:** any spare ESP32-C3 board can become the hub with this exact same command — same network, same broker address, the rest of the fleet won't know the difference. (If you ever use a bigger two-USB-port S3 devkit instead, the command is `pio run -e hub_s3 -t upload`.)
@@ -68,8 +73,8 @@ pio run -t upload
 
 ### 4. CYD — the touchscreen dashboard
 ```
-cd ~/Projects/active/land-yacht/modules/cyd-dashboard
-pio run -t upload
+cd ~/Projects/active/land-yacht/modules/cyd-dashboard-lvgl
+pio run -e cyd -t upload
 ```
 
 ---

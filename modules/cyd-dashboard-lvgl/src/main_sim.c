@@ -40,6 +40,7 @@
 #include "ui/ui_scale.h"
 #include "ui/ui_nav.h"
 #include "ui/ui_sleep.h"
+#include "ui/ui_level.h"    /* sim-only calibrate-dialog screenshot hook */
 #include "data/data_store.h"
 
 /*----------------------------------------------------------
@@ -108,9 +109,13 @@ static void cmd_gyro_reboot(void)
  * the zeroed flag that gyro/level would echo back. active/idle are lease
  * bookkeeping on the real node — log-only here (the mock feeder keeps
  * publishing regardless; sim has no sleep to model). */
-static void cmd_gyro_command(const char *arg)
+static void cmd_gyro_command(const char *arg, const char *axis)
 {
-    printf("[mqtt-out] landyacht/gyro/command -> {\"cmd\":\"%s\"}\n", arg);
+    if(axis)
+        printf("[mqtt-out] landyacht/gyro/command -> {\"cmd\":\"%s\",\"axis\":\"%s\"}\n",
+               arg, axis);
+    else
+        printf("[mqtt-out] landyacht/gyro/command -> {\"cmd\":\"%s\"}\n", arg);
     if(strcmp(arg, "set_zero") == 0) {
         data_store()->gyro_zeroed = true;
         data_store_mark_dirty(DS_DIRTY_LEVEL);
@@ -440,7 +445,13 @@ int main(int argc, char **argv)
 
     if(screen_name) {
         ui_screen_id_t id;
-        if(ui_nav_parse_name(screen_name, &id)) ui_nav_go(id);
+        if(strcmp(screen_name, "calibrate") == 0) {
+            /* sim-only screenshot hook: the static harness can't tap the
+             * CALIBRATE button, so open LEVEL + its modal directly. */
+            ui_nav_go(UI_SCREEN_LEVEL);
+            ui_level_show_calibrate();
+        }
+        else if(ui_nav_parse_name(screen_name, &id)) ui_nav_go(id);
         else { usage(argv[0]); return 2; }
     }
 

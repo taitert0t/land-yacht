@@ -80,7 +80,7 @@ static XPT2046_Touchscreen touch(TOUCH_CS, TOUCH_IRQ);
 #define DRAW_BUF_BYTES (SCREEN_W * DRAW_BUF_LINES * 2)
 static uint8_t *s_draw_buf = nullptr;
 
-static LandYachtNet net("cyd", "1.2.0");   /* 1.2.0: gyro zero/duty-cycle + brain SETUP button */
+static LandYachtNet net("cyd", "1.3.0");   /* 1.3.0: calibration dialog (axis-aware zeroing) */
 
 /* Clock timezone (bench default). LY_TZ_OFFSET_SEC = base UTC offset in
  * seconds (e.g. US Pacific = -8*3600); LY_TZ_DST_SEC = extra DST seconds
@@ -203,11 +203,16 @@ static void cmd_gyro_reboot(void)
 }
 
 /* Gyro topic contract (leveling-gyro build): set_zero / clear_zero /
- * active / idle, all as {"cmd":X} on the same command topic. */
-static void cmd_gyro_command(const char *arg)
+ * active / idle as {"cmd":X}; set_zero optionally carries an axis
+ * ("lr"/"fb"/"both"). NULL axis omits the field — gyro fw 0.3.2 treats
+ * absent as "both", so this ships safely before/after the node. */
+static void cmd_gyro_command(const char *arg, const char *axis)
 {
-    char payload[48];
-    snprintf(payload, sizeof(payload), "{\"cmd\":\"%s\"}", arg);
+    char payload[64];
+    if(axis)
+        snprintf(payload, sizeof(payload), "{\"cmd\":\"%s\",\"axis\":\"%s\"}", arg, axis);
+    else
+        snprintf(payload, sizeof(payload), "{\"cmd\":\"%s\"}", arg);
     net.mqtt().publish("landyacht/gyro/command", payload);
 }
 

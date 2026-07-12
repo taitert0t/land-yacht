@@ -1,5 +1,8 @@
 # Mobile Dashboard & Remote Access
 
+> **SUPERSEDED:** now a future optional Pro tier — Pi Zero 2W + Tailscale subscribing
+> to the brain's broker; see `DECISIONS.md` §8. The core product needs no phone bridge.
+
 ## Phase 1 — View Only (Current Goal)
 
 ### Architecture

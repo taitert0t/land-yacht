@@ -163,6 +163,7 @@ typedef struct {
  * device (later phase): wired to LandYachtNet MQTT publishes.
  */
 typedef void (*ds_cmd_str_fn)(const char *arg);
+typedef void (*ds_cmd_str2_fn)(const char *arg, const char *arg2);
 typedef void (*ds_cmd_void_fn)(void);
 typedef void (*ds_cmd_history_fn)(const char *series, const char *window);
 
@@ -177,8 +178,11 @@ typedef struct {
     ds_cmd_history_fn history_request; /* series ("temp/inside"/"temp/outside"/"temp/battery"),
                                          * window ("24h"/"7d"/"30d") -> landyacht/history/request
                                          * (logging-design.md §6) */
-    ds_cmd_str_fn  gyro_command;     /* "set_zero"/"clear_zero"/"active"/"idle"
-                                       * -> landyacht/gyro/command {"cmd":X} */
+    ds_cmd_str2_fn gyro_command;     /* ("set_zero"/"clear_zero"/"active"/"idle", axis)
+                                       * -> landyacht/gyro/command {"cmd":X[,"axis":Y]}.
+                                       * axis "lr"/"fb"/"both" applies to set_zero only;
+                                       * NULL = omit the field (gyro fw 0.3.2 treats
+                                       * absent as "both", so either side can ship first) */
     ds_cmd_void_fn wroom_setup;      /* -> landyacht/wroom/command {"cmd":"setup"} */
 } data_store_commands_t;
 

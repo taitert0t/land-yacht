@@ -1,5 +1,8 @@
 # ESP32-WROOM — Role & Implementation Plan
 
+> **SUPERSEDED / DECIDED:** built as `modules/wroom-node` (the brain, fw 0.4.2 live);
+> the hub/brain role is FIRM in `DECISIONS.md` §1. Kept for the original reasoning.
+
 ## TL;DR
 The strongest role for the spare board is the **fleet HUB ("the brain")**: an
 always-on node running the on-board **MQTT broker + WiFi access point** that the

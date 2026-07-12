@@ -16,6 +16,7 @@
 #include "../data/data_store.h"
 
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 
 static lv_obj_t *s_screen;
@@ -33,34 +34,28 @@ static int32_t s_pitch_travel, s_roll_travel;
 static lv_timer_t *s_lease_timer;
 static uint32_t s_entry_seq;   /* gyro_level_seq snapshot at screen entry */
 
+/* Calibration dialog. s_dialog is the SCRIM root — non-NULL == open.
+ * Parented to the SCREEN (not lv_layer_top): created last it still
+ * covers everything, the screen's destroy-on-leave frees it for free
+ * (OOM law), and the sim's screenshot harness — which snapshots
+ * lv_screen_active() only — can capture it. Its own LV_EVENT_DELETE
+ * callback NULLs this pointer on every deletion path. */
+static lv_obj_t *s_dialog;
+
 static void refresh_cb(lv_timer_t *timer);
 
 static void back_cb(lv_event_t *e) { LV_UNUSED(e); ui_nav_go(UI_SCREEN_MAIN); }
 
-static void gyro_cmd(const char *cmd)
+static void gyro_cmd(const char *cmd, const char *axis)
 {
     const data_store_commands_t *c = data_store_commands();
-    if(c->gyro_command) c->gyro_command(cmd);
+    if(c->gyro_command) c->gyro_command(cmd, axis);
 }
 
 static void lease_cb(lv_timer_t *timer)
 {
     LV_UNUSED(timer);
-    gyro_cmd("active");
-}
-
-static void set_zero_cb(lv_event_t *e)
-{
-    LV_UNUSED(e);
-    gyro_cmd("set_zero");
-    ui_toast_show(s_screen, "LEVEL ZERO SET", C_GREEN);
-}
-
-static void clear_zero_cb(lv_event_t *e)
-{
-    LV_UNUSED(e);
-    gyro_cmd("clear_zero");
-    ui_toast_show(s_screen, "ZERO CLEARED", C_BLUE);
+    gyro_cmd("active", NULL);
 }
 
 static void reboot_cb(lv_event_t *e)
@@ -73,6 +68,134 @@ static void reboot_cb(lv_event_t *e)
     if(cmd->gyro_reboot) cmd->gyro_reboot();
 
     ui_toast_show(s_screen, "REBOOT SENT", C_RED);
+}
+
+/*----------------------------------------------------------
+ * Calibration dialog (modal on lv_layer_top)
+ *--------------------------------------------------------*/
+
+static void dialog_close(void)
+{
+    if(s_dialog) {
+        /* async: this is usually called from a child button's own event.
+         * NULL immediately so a second tap can't schedule a double free;
+         * the scrim's DELETE cb re-NULLs harmlessly. */
+        lv_obj_t *d = s_dialog;
+        s_dialog = NULL;
+        lv_obj_delete_async(d);
+    }
+}
+
+static void dialog_close_cb(lv_event_t *e) { LV_UNUSED(e); dialog_close(); }
+
+/* Fires on EVERY deletion path — button close, scrim tap, or the screen
+ * being destroyed on leave (the scrim is a screen child). */
+static void dialog_on_delete(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    s_dialog = NULL;
+}
+
+/* user_data = axis ("lr"/"fb"/"both") for set_zero, NULL = clear_zero */
+static void dialog_zero_cb(lv_event_t *e)
+{
+    const char *axis = (const char *)lv_event_get_user_data(e);
+    if(axis) {
+        gyro_cmd("set_zero", axis);
+        if(strcmp(axis, "lr") == 0)      ui_toast_show(s_screen, "L/R zeroed", C_GREEN);
+        else if(strcmp(axis, "fb") == 0) ui_toast_show(s_screen, "F/B zeroed", C_GREEN);
+        else                              ui_toast_show(s_screen, "Both axes zeroed", C_GREEN);
+    }
+    else {
+        gyro_cmd("clear_zero", NULL);
+        ui_toast_show(s_screen, "Calibration cleared", C_BLUE);
+    }
+    dialog_close();
+}
+
+/* Full-width house pill for the dialog stack. */
+static lv_obj_t *dialog_pill(lv_obj_t *parent, const char *text,
+                             lv_event_cb_t cb, void *user_data)
+{
+    const ui_scale_t *sc = ui_scale();
+    lv_obj_t *btn = lv_obj_create(parent);
+    lv_obj_remove_style_all(btn);
+    lv_obj_set_size(btn, LV_PCT(100), sc->footer_h - 8);
+    lv_obj_set_style_bg_color(btn, ui_c(C_DIM), 0);
+    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(btn, 4, 0);
+    lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, user_data);
+
+    lv_obj_t *l = lv_label_create(btn);
+    lv_label_set_text(l, text);
+    lv_obj_set_style_text_color(l, ui_c(C_MUTED), 0);
+    lv_obj_set_style_text_font(l, sc->font_label, 0);
+    lv_obj_center(l);
+    return btn;
+}
+
+/* Public (also the sim screenshot hook): opens the modal. Safe no-op if
+ * already open. Everything is a child of the scrim, so ONE delete —
+ * from Close/scrim tap, a zero action, or the screen's own DELETE
+ * handler — frees the whole dialog (OOM law). */
+void ui_level_show_calibrate(void)
+{
+    const ui_scale_t *sc = ui_scale();
+    if(s_dialog || s_screen == NULL) return;
+
+    /* dark scrim over the whole screen; tapping outside the panel closes */
+    lv_obj_t *scrim = lv_obj_create(s_screen);
+    lv_obj_remove_style_all(scrim);
+    lv_obj_set_size(scrim, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_pos(scrim, 0, 0);
+    lv_obj_set_style_bg_color(scrim, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(scrim, LV_OPA_60, 0);
+    lv_obj_remove_flag(scrim, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(scrim, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(scrim, dialog_close_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(scrim, dialog_on_delete, LV_EVENT_DELETE, NULL);
+    s_dialog = scrim;
+
+    /* house panel (CLICKABLE with no handler so body taps don't fall
+     * through to the scrim and close the dialog) */
+    lv_obj_t *panel = lv_obj_create(scrim);
+    lv_obj_remove_style_all(panel);
+    lv_obj_set_size(panel, (int32_t)(sc->hor_res * 0.72f), LV_SIZE_CONTENT);
+    lv_obj_center(panel);
+    lv_obj_set_style_bg_color(panel, ui_c(C_SURFACE), 0);
+    lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(panel, ui_c(C_BORDER), 0);
+    lv_obj_set_style_border_width(panel, 1, 0);
+    lv_obj_set_style_radius(panel, sc->radius, 0);
+    lv_obj_set_style_pad_all(panel, sc->pad_tile + 2, 0);
+    lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(panel, 4, 0);
+    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);
+
+    lv_obj_t *title = lv_label_create(panel);
+    lv_label_set_text(title, "Calibrate Your Level");
+    lv_obj_set_style_text_color(title, ui_c(C_WHITE), 0);
+    lv_obj_set_style_text_font(title, sc->font_label, 0);
+
+    lv_obj_t *micro = lv_label_create(panel);
+    lv_label_set_text(micro, "Level the bus first, then zero an axis.");
+    lv_obj_set_style_text_color(micro, ui_c(C_MUTED), 0);
+    lv_obj_set_style_text_font(micro, sc->font_small, 0);
+    lv_obj_set_width(micro, LV_PCT(100));
+
+    dialog_pill(panel, "Zero L/R",          dialog_zero_cb, (void *)"lr");
+    dialog_pill(panel, "Zero F/B",          dialog_zero_cb, (void *)"fb");
+    dialog_pill(panel, "Zero Both",         dialog_zero_cb, (void *)"both");
+    dialog_pill(panel, "Clear Calibration", dialog_zero_cb, NULL);
+    dialog_pill(panel, "Close",             dialog_close_cb, NULL);
+}
+
+static void calibrate_cb(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    ui_level_show_calibrate();
 }
 
 static void degree_text(char *buf, int len, float deg, int bucket)
@@ -158,8 +281,10 @@ static lv_obj_t *build_cmd_button(lv_obj_t *parent, const char *text,
     return btn;
 }
 
-/* Destroy-on-leave: free the (non-child) refresh + lease timers, release
- * the gyro duty-cycle lease ({"cmd":"idle"}), drop s_screen. */
+/* Destroy-on-leave: free the (non-child) refresh + lease timers and
+ * release the gyro duty-cycle lease ({"cmd":"idle"}). The calibration
+ * dialog needs nothing here — it's a screen child (freed with the
+ * screen; its own DELETE cb NULLs s_dialog). */
 static void ui_level_on_delete(lv_event_t *e)
 {
     lv_timer_delete((lv_timer_t *)lv_event_get_user_data(e));
@@ -167,7 +292,7 @@ static void ui_level_on_delete(lv_event_t *e)
         lv_timer_delete(s_lease_timer);
         s_lease_timer = NULL;
     }
-    gyro_cmd("idle");
+    gyro_cmd("idle", NULL);
     s_screen = NULL;
 }
 
@@ -300,18 +425,13 @@ lv_obj_t *ui_level_create(lv_obj_t *screen)
     /* command row above the footer: SET LEVEL + RESET on the left (right
      * of the pitch tube so nothing crowds it), REBOOT kept at its legacy
      * spot on the right. Same band the old REBOOT-only row used. */
-    /* right-aligned button column above the footer: SET LEVEL / RESET /
-     * REBOOT (REBOOT keeps its legacy bottom-right spot; the two zero
-     * buttons stack above it — clear of the pitch tube, its degree
-     * readout, the roll bar and the centered hint rows). */
+    /* right-aligned button column above the footer: CALIBRATE (opens the
+     * modal zero dialog) stacked above REBOOT at its legacy spot. */
     int32_t btn_h   = sc->footer_h - 8;
     int32_t y3 = -(sc->footer_h + 6);
     int32_t y2 = y3 - (btn_h + 4);
-    int32_t y1 = y2 - (btn_h + 4);
-    lv_obj_t *setb = build_cmd_button(screen, "SET LEVEL", set_zero_cb);
-    lv_obj_align(setb, LV_ALIGN_BOTTOM_RIGHT, -sc->pad_screen, y1);
-    lv_obj_t *rstb = build_cmd_button(screen, "RESET", clear_zero_cb);
-    lv_obj_align(rstb, LV_ALIGN_BOTTOM_RIGHT, -sc->pad_screen, y2);
+    lv_obj_t *calb = build_cmd_button(screen, "CALIBRATE", calibrate_cb);
+    lv_obj_align(calb, LV_ALIGN_BOTTOM_RIGHT, -sc->pad_screen, y2);
     lv_obj_t *rbtb = build_cmd_button(screen, "REBOOT", reboot_cb);
     lv_obj_align(rbtb, LV_ALIGN_BOTTOM_RIGHT, -sc->pad_screen, y3);
 
@@ -358,7 +478,7 @@ lv_obj_t *ui_level_create(lv_obj_t *screen)
     /* Gyro duty-cycle lease: claim ACTIVE now, renew every 60s while the
      * screen lives (timer freed + idle published on LV_EVENT_DELETE). */
     s_entry_seq = data_store()->gyro_level_seq;
-    gyro_cmd("active");
+    gyro_cmd("active", NULL);
     s_lease_timer = lv_timer_create(lease_cb, 60000, NULL);
 
     refresh_cb(NULL);

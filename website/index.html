@@ -715,7 +715,7 @@ footer {
       <h2 class="sec-hed">Real data.<br>No cloud.<br><em>No drama.</em></h2>
     </div>
     <div class="asym-right">
-      <p>LandYacht is a modular automation system for converted vehicles — vans, Sprinters, skoolies, buses. Built around a Raspberry Pi and a network of cheap wireless sensor nodes, it answers the questions that actually matter when a parking lot is your neighborhood: how much battery do you have, is the water running out, and is this thing level enough that your coffee stays in the cup.</p>
+      <p>LandYacht is a modular automation system for converted vehicles — vans, Sprinters, skoolies, buses. Built around a chip-sized brain and a network of cheap wireless sensor nodes, it answers the questions that actually matter when a parking lot is your neighborhood: how much battery do you have, is the water running out, and is this thing level enough that your coffee stays in the cup.</p>
       <p>It runs entirely on hardware that costs less than a campsite with a shower. It requires neither a monthly subscription nor the spiritual surrender of connecting another thing to someone else's cloud. It does not care what kind of battery, solar charger, or life philosophy you arrived with.</p>
       <div class="pull">
         <p>For the growing army of van and bus dwellers who are nerdy enough to want real data but too broke and too stubborn to pay yacht prices for it.</p>
@@ -750,19 +750,16 @@ footer {
       <h2 class="sec-hed">Every<br>thing<br>that<br><em>matters.</em></h2>
     </div>
     <div class="coverage-right">
-      <p style="color: rgba(255,255,255,0.55); font-size: 0.96rem; max-width: 560px; line-height: 1.85;">Eight independent nodes cover every corner of the van. Each publishes to its own MQTT topic. Each is fused, enclosed, and reachable over WiFi for firmware updates. Swap one out — the rest don't notice.</p>
+      <p style="color: rgba(255,255,255,0.55); font-size: 0.96rem; max-width: 560px; line-height: 1.85;">Independent nodes cover every corner of the van. Each publishes to its own MQTT topic and is reachable over WiFi for firmware updates. Swap one out — the rest don't notice. The first three are running in a real bus today; the rest land one node at a time.</p>
       <div class="sensor-grid">
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Fuel level</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Fresh water tank</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Grey water tank</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Interior temp — zone A</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Interior temp — zone B</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Exterior temperature</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Battery compartment temp</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Battery SOC — cell level</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Vehicle leveling</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Door servo control</div></div>
-        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Zone lighting</div></div>
+        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Battery SOC — cell level <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: var(--gold);">✓ TODAY</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Fuel level <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: var(--gold);">✓ TODAY</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot"></div><div class="sensor-name">Vehicle leveling — with calibration <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: var(--gold);">✓ TODAY</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot" style="opacity: 0.45;"></div><div class="sensor-name">Fresh water tank <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);">IN DEVELOPMENT</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot" style="opacity: 0.45;"></div><div class="sensor-name">Grey water tank <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);">IN DEVELOPMENT</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot" style="opacity: 0.45;"></div><div class="sensor-name">Temperature + humidity — inside, outside, battery bay <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);">IN DEVELOPMENT</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot" style="opacity: 0.3;"></div><div class="sensor-name">Door servo control <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);">PLANNED</span></div></div>
+        <div class="sensor-item"><div class="sensor-dot" style="opacity: 0.3;"></div><div class="sensor-name">Zone lighting <span style="font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);">PLANNED</span></div></div>
       </div>
       <p class="sensor-note">Every sensor node runs on the same board — one spare part covers the whole system.</p>
     </div>
@@ -782,17 +779,32 @@ footer {
         <div class="display-card">
           <div class="display-label">Physical</div>
           <div class="display-title">The cab display</div>
-          <p class="display-desc">A $10 touchscreen mounted in the dash. Always on. Five subscreens: overview, temperatures, tanks, leveling, door control. Plain-English bubble level. Works with no Pi, no internet, no phone.</p>
+          <p class="display-desc">A $10 touchscreen mounted in the dash. Always on. Tanks, temperatures, battery, leveling — with a plain-English bubble level and one-tap calibration. Works with no internet and no phone.</p>
         </div>
         <div class="display-card">
           <div class="display-label">Mobile</div>
           <div class="display-title">The phone dashboard</div>
-          <p class="display-desc">Served by the Pi. Live data via WebSocket. Installable as a home screen app — no app store. Accessible from anywhere via encrypted VPN. Same URL, every campsite.</p>
+          <p class="display-desc">Served straight from the brain over the van's own WiFi. Installable as a home screen app — no app store. Remote access from anywhere comes with the optional Pro tier.</p>
         </div>
         <div class="display-card">
           <div class="display-label">Historical</div>
-          <div class="display-title">Grafana trends</div>
-          <p class="display-desc">Every sensor, every reading, as far back as the SD card holds. Temperature over two weeks. Water patterns. Battery cycles. Understanding the van as a system over time.</p>
+          <div class="display-title">On-board history</div>
+          <p class="display-desc">Battery, tanks, and temperatures logged on the brain itself. 24-hour, week, and 30-day graphs right on the dashboard. Understanding the van as a system over time.</p>
+        </div>
+      </div>
+      <p style="margin-top: 2rem;">These aren't mockups — they're real screens from the cab display, pulled straight from the repo. Which is public now, so you can check.</p>
+      <div class="display-grid">
+        <div class="display-card">
+          <div class="display-label">Main overview</div>
+          <img src="dash-main.png" alt="LandYacht cab display — main overview with tanks, battery, and system status" style="width: 100%; display: block; border: 1px solid var(--rule);">
+        </div>
+        <div class="display-card">
+          <div class="display-label">Temperature history</div>
+          <img src="dash-history.png" alt="LandYacht cab display — 24-hour temperature history graph" style="width: 100%; display: block; border: 1px solid var(--rule);">
+        </div>
+        <div class="display-card">
+          <div class="display-label">Leveling calibration</div>
+          <img src="dash-calibrate.png" alt="LandYacht cab display — level calibration dialog" style="width: 100%; display: block; border: 1px solid var(--rule);">
         </div>
       </div>
     </div>
@@ -804,31 +816,36 @@ footer {
   <div class="asym">
     <div class="asym-left">
       <span class="sec-num">04 — Under the hood</span>
-      <h2 class="sec-hed">Proven<br>open source.<br><em>On a Pi.</em></h2>
+      <h2 class="sec-hed">Proven<br>open source.<br><em>On a chip.</em></h2>
     </div>
     <div class="asym-right">
-      <p>LandYacht doesn't reinvent anything. It assembles proven open-source tools into a van-specific system. Every service runs locally. None of it talks to a cloud unless you tell it to.</p>
+      <p>At the center of LandYacht is one small board — the brain. No Pi, no cloud, no subscription: the whole nervous system runs on an $8 chip that sips half a watt. It doesn't join your network; it <em>is</em> the network.</p>
       <div class="stack-list">
         <div class="stack-item">
-          <div class="stack-key">Mosquitto</div>
-          <div class="stack-val">MQTT broker — the central nervous system. Every node publishes here, every dashboard subscribes.</div>
+          <div class="stack-key">The brain</div>
+          <div class="stack-val">An ESP32-S3 microcontroller that hosts everything below. Boots in seconds, no operating system to corrupt, no SD card to wear out.</div>
         </div>
         <div class="stack-item">
-          <div class="stack-key">Node-RED</div>
-          <div class="stack-val">Browser dashboard, automation engine, and WebSocket bridge. Three roles, one service. Tank alerts are three draggable blocks.</div>
+          <div class="stack-key">The network</div>
+          <div class="stack-val">The brain broadcasts the LandYacht WiFi access point. Every sensor node, the cab display, and your phone join it. No router, no campground WiFi required.</div>
         </div>
         <div class="stack-item">
-          <div class="stack-key">InfluxDB + Telegraf</div>
-          <div class="stack-val">Every sensor reading written to a time-series database. Telegraf bridges MQTT to InfluxDB in 20 lines of config.</div>
+          <div class="stack-key">MQTT broker</div>
+          <div class="stack-val">The central nervous system, running right on the brain. Every node publishes here, every dashboard subscribes.</div>
         </div>
         <div class="stack-item">
-          <div class="stack-key">Grafana</div>
-          <div class="stack-val">Trend charts and historical dashboards, accessible from anywhere via Tailscale.</div>
+          <div class="stack-key">First-time setup</div>
+          <div class="stack-val">Runs from your phone. Join the LandYacht network and the setup page appears by itself — tell it what's in your van, and you're done. No app, no account.</div>
         </div>
         <div class="stack-item">
-          <div class="stack-key">Tailscale</div>
-          <div class="stack-val">Free VPN. Pi joins once, phone joins once. Same URL works at every campsite, no port forwarding, no router fiddling.</div>
+          <div class="stack-key">History logging</div>
+          <div class="stack-val">The brain logs every key reading on-board. 24-hour, week, and 30-day graphs, drawn right on the dashboard — no database to babysit.</div>
         </div>
+      </div>
+      <p style="margin-top: 2.2rem; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);">Pro tier — optional</p>
+      <p>Want remote access from anywhere, or years of archives instead of a month? A Raspberry Pi can join as a passenger — Tailscale VPN, big storage, cameras someday. The core never depends on it.</p>
+      <div class="pull">
+        <p>The system is complete without it.</p>
       </div>
     </div>
   </div>

@@ -1,5 +1,8 @@
 # Data Logging — InfluxDB + Telegraf + Grafana
 
+> **SUPERSEDED by `docs/logging-design.md`** (brain-native tiered logging, shipped in
+> wroom fw 0.4.x). The Pi/InfluxDB/Grafana stack below is dead per the no-Pi pivot.
+
 **Status:** Pinned — implement after core nodes are stable
 
 ## Stack (all free, all runs on Pi)

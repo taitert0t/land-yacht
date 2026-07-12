@@ -1,6 +1,9 @@
 # Land Yacht — Gyro Node Battery / Deep-Sleep Endgame (design draft)
 
-Status: **DRAFT — for the design session with Tai** (2026-07-11). Firmware/system side is
+Status: **phase 1 (wired duty cycle) SHIPPED in gyro 0.3.2** incl. per-axis zeroing;
+phase 2 battery pending Tai's circuit.
+
+Original status: DRAFT — for the design session with Tai (2026-07-11). Firmware/system side is
 worked as far as it goes without him; the **battery circuit is Tai's** and the forks below
 are deliberately his calls. Builds on `docs/config-design.md` §5 (leveling-offset ownership,
 gyro-as-keeper) + §6 (the layering rule + wake-on-demand cadence class), harmonises with
@@ -231,10 +234,13 @@ paying off exactly as designed.
 
 ## 8. Open questions (Tai's call)
 
-1. **THE big fork — can the gyro trickle-charge while driving?** It's mounted *on the vehicle*;
-   a switched 5 V/DC feed while the engine runs would keep the cell topped between camps. If
-   yes, the deep-sleep problem largely **dissolves** → pick **Option 3 (light sleep, instant
-   wake)** and stop optimising standby. This may be the actual answer — resolve it first.
+1. ~~THE big fork — can the gyro trickle-charge while driving?~~ **ANSWERED (Tai,
+   2026-07-11): NO trickle charge.** The design intent is a **sizeable battery** charged
+   infrequently — long standby is the point, not a workaround. ⚑ Consequence: **Option 1
+   (timer-wake + ESP-NOW doorbell) stands as the recommendation**, and the cell-size
+   question below becomes the lever: at Option 1's budget, capacity scales life nearly
+   linearly (1×18650 ≈ 5–6 mo → 2× ≈ ~1 yr → a 4-cell pack ≈ multi-year). Size the pack
+   to the recharge interval Tai wants, not the other way around.
 2. **Latency tolerance:** is ≤12 s ("waking…" spinner) genuinely fine, or is instant wanted
    (→ Option 3, ~2.5 mo unless trickle-charged), or is ~5–6 mo per charge acceptable (→ Option
    1)?

@@ -1,5 +1,8 @@
 # Lighting Controls
 
+> **APPROACH SUPERSEDED:** the feature is still planned, but the Pi-centric approach
+> below is superseded by the no-Pi doctrine — it will be a C3 node + MQTT when built.
+
 **Status:** Pinned — zone names and final decisions TBD
 
 ## Current Setup (To Replace)

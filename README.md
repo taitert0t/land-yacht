@@ -10,20 +10,23 @@
 
 | Node | Board | Display | Notes |
 |---|---|---|---|
-| CYD Dashboard | ESP32-2432S028 | ILI9341 320x240 touch | TFT_eSPI direct draw, no sprite (RAM fragmentation), XPT2046 touch on HSPI |
+| Brain (wroom) | ESP32-S3-WROOM-1 devkit | None (headless) | `modules/wroom-node` — fleet MQTT broker (PicoMQTT), LandYacht AP, captive-portal setup, config distribution, tiered data logging |
+| CYD Dashboard | ESP32-2432S028 | ILI9341 320x240 touch | `modules/cyd-dashboard-lvgl` — LVGL 9, dual-resolution, deployed and live; XPT2046 touch on HSPI |
+| BMS | XIAO ESP32-C3 | None (headless) | `modules/bms-node` — JK BMS over BLE (connect-and-probe), publishes SOC/volts/amps/cells |
 | Fuel | TTGO T-Display | ST7789V 1.14" | Resistive sender GPIO32, 10Ω empty / 90Ω full / 100Ω pullup, fill mode GPIO13 |
-| Gyro | XIAO ESP32-C3 | None (headless) | MPU6050 I2C SDA=D7(GPIO20) SCL=D10(GPIO10), publishes pitch/roll to MQTT |
+| Gyro | XIAO ESP32-C3 | None (headless) | MPU6050 I2C SDA=D7(GPIO20) SCL=D10(GPIO10), duty-cycled leveling with per-axis zeroing |
 
 ## Planned Nodes
 
 | Node | Board | Purpose |
 |---|---|---|
-| Gyro v2 | XIAO ESP32-S3 | Replace C3, same code + Wire.begin change |
-| Shunt | ESP32-C3 + INA226 | Battery monitor for non-BMS users (~$14 BOM) |
+| Tank x2 (fresh/gray) | XIAO ESP32-C3 + ultrasonic | **Scaffold built** (`modules/water-node`, one codebase two envs); sensor stubbed, parts pending |
+| Shunt ("power") | XIAO ESP32-C3 + INA226 | **Scaffold built** (`modules/shunt-node`); stub data, 300A/75mV shunt pending |
 | Shore power | PC817 optocoupler | AC detection, shares shunt node board |
 | Temp x4 | XIAO ESP32-C3 + SHT31 | 4 zones: tempa/b/c/d |
-| Tank x2 | JSN-SR04T ultrasonic | Fresh + grey water |
 | Door servo | ESP32-C3 SuperMini | GX-QY3240MG servo at 330Hz |
+
+_(`modules/hub-node` — the XIAO-C3 hub prototype — is a superseded prototype; the brain above replaced it.)_
 
 ## Key Hardware Lessons Learned
 

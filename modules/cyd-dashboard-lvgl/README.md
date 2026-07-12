@@ -26,16 +26,17 @@ Flags:
 | `--screenshot out.bmp` | render one frame, save 24-bit BMP, exit |
 | `--run-for MS` | exit cleanly after MS milliseconds (smoke tests) |
 
-`pio run -e cyd` is a **stub** target (ESP32-WROOM, 4 MB, `min_spiffs.csv`):
-`src/main_cyd.cpp` is a placeholder until the display/touch/MQTT glue is
-ported in a later phase.
+`pio run -e cyd` is the **full device target** — deployed and live on the CYD
+hardware (fw 1.3.0): display + XPT2046 touch + LandYachtNet MQTT glue all real.
+`src/main_cyd.cpp` is the device entry. OTA via `pio run -e cyd_ota -t upload`
+(auth from the `LY_OTA_PASS` env var).
 
 ## Layout
 
 ```
 include/lv_conf.h      LVGL config (16-bit color, montserrat 14/20/28/48)
 src/main_sim.c         sim entry: SDL window, arg parsing, mock data feeder
-src/main_cyd.cpp       device entry (placeholder)
+src/main_cyd.cpp       device entry (live: display/touch/MQTT glue)
 src/ui/                SCREENS GO HERE — platform-agnostic, LVGL only.
                        No SDL, no Arduino, no MQTT includes.
   ui_scale.h/.c        screen-size table (small/large). ALL layout metrics

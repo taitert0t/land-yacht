@@ -1,7 +1,7 @@
 // ============================================================
 //  LandYacht — Gyro Node
 //  Hardware : XIAO ESP32-C3 + MPU6050 (I2C)
-//  Version  : 0.3.1 — leveling offset (set_zero) + duty cycle
+//  Version  : 0.3.2 — leveling offset (set_zero) + duty cycle
 //
 //  0.3.0 adds (config-design.md §5 — the gyro is the KEEPER of
 //  its zero offset):
@@ -37,7 +37,7 @@ static const int PIN_SDA = 20;
 static const int PIN_SCL = 10;
 
 Adafruit_MPU6050 mpu;
-LandYachtNet net("gyro", "0.3.1");
+LandYachtNet net("gyro", "0.3.2");
 Preferences prefs;                       // NVS namespace "gyro"
 
 uint32_t lastPublishMs = 0;
@@ -167,20 +167,30 @@ void onMqtt(char* topic, byte* payload, unsigned int length) {
   } else if (strcmp(cmd, "idle") == 0) {
     enterIdle("commanded");
   } else if (strcmp(cmd, "set_zero") == 0) {
+    // 0.3.2 axis-split: "lr" = roll only, "fb" = pitch only,
+    // "both"/ABSENT = both (backward compatible with CYD 1.2.0).
+    const char* axis = doc["axis"] | "both";
+    bool doPitch = (strcmp(axis, "fb") == 0) || (strcmp(axis, "both") == 0);
+    bool doRoll  = (strcmp(axis, "lr") == 0) || (strcmp(axis, "both") == 0);
     float p, r;
-    if (smoothedAngles(p, r)) {
-      zeroPitch = p;
-      zeroRoll  = r;
-      zeroed    = true;
+    if ((doPitch || doRoll) && smoothedAngles(p, r)) {   // fresh 8-sample capture
+      if (doPitch) zeroPitch = p;
+      if (doRoll)  zeroRoll  = r;
+      zeroed = (zeroPitch != 0.0f || zeroRoll != 0.0f);
       saveZero();
-      Serial.printf("MQTT >> set_zero: pitch=%.2f roll=%.2f (NVS)\n", p, r);
+      Serial.printf("MQTT >> set_zero[%s]: pitch=%.2f roll=%.2f (NVS)\n",
+                    axis, zeroPitch, zeroRoll);
       announceState();
     }
   } else if (strcmp(cmd, "clear_zero") == 0) {
-    zeroPitch = zeroRoll = 0.0f;
-    zeroed = false;
+    const char* axis = doc["axis"] | "both";
+    bool doPitch = (strcmp(axis, "fb") == 0) || (strcmp(axis, "both") == 0);
+    bool doRoll  = (strcmp(axis, "lr") == 0) || (strcmp(axis, "both") == 0);
+    if (doPitch) zeroPitch = 0.0f;
+    if (doRoll)  zeroRoll  = 0.0f;
+    zeroed = (zeroPitch != 0.0f || zeroRoll != 0.0f);
     saveZero();
-    Serial.println("MQTT >> clear_zero");
+    Serial.printf("MQTT >> clear_zero[%s]\n", axis);
     announceState();
   }
 }
@@ -204,7 +214,7 @@ void initMpu() {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("LandYacht Gyro Node — boot (fw 0.3.1)");
+  Serial.println("LandYacht Gyro Node — boot (fw 0.3.2)");
 
   prefs.begin("gyro", false);
   zeroPitch = prefs.getFloat("zp", 0.0f);

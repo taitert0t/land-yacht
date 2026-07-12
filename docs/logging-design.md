@@ -1,6 +1,10 @@
 # Land Yacht — Brain Data-Logging Subsystem Design
 
-Status: **DRAFT for Tai's review** (brainstormed 2026-07-11, orchestrator session).
+Status: **IMPLEMENTED fw 0.4.2**. §9 reply-topic question answered in code:
+per-request `landyacht/history/reply/<req>`. Ingest fixes: 2048 parse doc,
+backdated-within-48h accepted.
+
+Original status: DRAFT for Tai's review (brainstormed 2026-07-11, orchestrator session).
 Scope: how the **brain** (`modules/wroom-node/`, ESP32-S3, 8MB flash + 8MB PSRAM,
 PicoMQTT broker) caches and logs fleet topics so the CYD can graph **24h / week /
 30d**, and so battery-powered nodes can sleep instead of streaming. Builds on

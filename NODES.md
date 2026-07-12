@@ -1,12 +1,13 @@
 # Land Yacht — Node Registry
 
-The fleet, as brought up on real hardware **2026-07-10** (bench mode, `LY_TEST_MODE 2`).
+The fleet, as brought up on real hardware **2026-07-10** (bench-brain mode, `LY_TEST_MODE 3`
+— fleet cut over to the wroom brain's broker 2026-07-11).
 
 > **Track nodes by their mDNS name, not their IP.** The `.local` names are stable;
 > the IPs are DHCP and can change. Every node also self-reports its current IP in
 > its MQTT heartbeat (`landyacht/system/heartbeat`), so the broker feed is always
 > the live source of truth. To see it live:
-> `mosquitto_sub -h <mac-ip> -t 'landyacht/system/heartbeat' -v`
+> `mosquitto_sub -h <brain-ip> -t 'landyacht/system/heartbeat' -v`
 
 | Node | mDNS name | Role | Board | First-flash env (USB) | OTA env (WiFi) |
 |------|-----------|------|-------|-----------------------|----------------|
@@ -14,7 +15,7 @@ The fleet, as brought up on real hardware **2026-07-10** (bench mode, `LY_TEST_M
 | **cyd**  | `landyacht-cyd.local`  | Touchscreen dashboard | CYD ESP32-2432S028 (micro-USB **data**) | `pio run -e cyd -t upload` | `pio run -e cyd_ota -t upload` |
 | **fuel** | `landyacht-fuel.local` | Diesel tank level | TTGO T-Display (micro-USB **data**) | `pio run -e fuel -t upload` | `pio run -e fuel_ota -t upload` |
 | **gyro** | `landyacht-gyro.local` | Leveling (pitch/roll) | XIAO ESP32-C3 (USB-C) | `pio run -e gyro -t upload` | `pio run -e gyro_ota -t upload` |
-| **wroom** | `landyacht-wroom.local` | hub/brain — BENCH phase: local PicoMQTT broker :1883 + van AP; fleet still on Mac Mosquitto (cutover pending) | ESP32-S3-WROOM-1 devkit (USB-C native, 8MB flash + 8MB PSRAM) | `pio run -e wroom -t upload` | `pio run -e wroom_ota -t upload` |
+| **wroom** | `landyacht-wroom.local` | hub/brain — LIVE: fleet cut over (mode 3); production AP cutover (mode 0) pending | ESP32-S3-WROOM-1 devkit (USB-C native, 8MB flash + 8MB PSRAM) | `pio run -e wroom -t upload` | `pio run -e wroom_ota -t upload` |
 | **fresh** | `landyacht-fresh.local` | Fresh tank level (scaffold — not built/flashed; parts pending) | XIAO ESP32-C3 (USB-C) | `pio run -e water_fresh -t upload` | `pio run -e water_fresh_ota -t upload` |
 | **gray** | `landyacht-gray.local` | Gray tank level (scaffold — not built/flashed; parts pending) | XIAO ESP32-C3 (USB-C) | `pio run -e water_gray -t upload` | `pio run -e water_gray_ota -t upload` |
 | **power** | `landyacht-shunt.local` | Battery shunt (INA226) (scaffold — not built/flashed; parts pending) | XIAO ESP32-C3 (USB-C) | `pio run -e shunt -t upload` | `pio run -e shunt_ota -t upload` |
@@ -28,10 +29,9 @@ _(Last-seen IPs 2026-07-10, informational only: bms .196, cyd .159, fuel .100, g
   `shared/LandYachtNet/src/secrets.h` (must match each `*_ota` env's `--auth`).
 - The **micro-USB nodes (cyd, fuel)** need a micro-USB cable that carries **data**
   (many are charge-only). On the CYD the USB-C port is **power-only** — flash via micro-USB.
-- **Bench broker:** Mosquitto on the Mac (`listener 1883 0.0.0.0`, `allow_anonymous true`),
-  reachable at the Mac's LAN IP (matches `MQTT_HOST` in shared secrets, mode 2).
-- **wroom broker (bench):** the wroom runs its own PicoMQTT broker at its LAN IP :1883
-  (production: 192.168.4.1:1883 on the LandYacht AP). NOTE: PicoMQTT ignores retained
-  messages and LWT wills (QoS 0 only) — the fleet's retained-status pattern won't
-  persist on it; decide before cutover.
-- **Before a trip:** flip `LY_TEST_MODE` 2 → 0 (van AP + hub broker), then re-flash/OTA each node.
+- **Fleet broker = the brain:** the wroom runs the fleet's PicoMQTT broker at its LAN
+  IP `:1883` (mode 3; production: 192.168.4.1:1883 on the LandYacht AP). Mac Mosquitto
+  is retired to spectator/rollback duty only. NOTE: PicoMQTT ignores retained messages
+  and LWT wills (QoS 0 only) — decided (DECISIONS §1): stay on PicoMQTT, liveness is
+  heartbeat-age based.
+- **Before a trip:** flip `LY_TEST_MODE` 3 → 0 (van AP + brain broker at 192.168.4.1), then re-flash/OTA each node.

@@ -1,6 +1,10 @@
 # Land Yacht — Configuration & Brain-Memory Design
 
-Status: **DRAFT for Tai's review** (brainstormed 2026-07-11, Tai + orchestrator session).
+Status: **IMPLEMENTED through §8 step 5** (brain fw 0.4.2, cyd 1.3.0) — remaining:
+step 6 mode-0 AP cutover. As-built deltas: broker-side command dispatch (no client
+loopback), setup auto-recovery, AP channel-hop re-softAP.
+
+Original status: DRAFT for Tai's review (brainstormed 2026-07-11, Tai + orchestrator session).
 Scope: the "configuration" section of the project — how the system gets set up by an end
 user, where settings live, and how the brain remembers/logs for the fleet. Builds on the
 bench-phase brain (`modules/wroom-node/`, fw 0.2.1) and the decisions in

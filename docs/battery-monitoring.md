@@ -1,5 +1,8 @@
 # Battery Monitoring
 
+> **SUPERSEDED:** `modules/bms-node` shipped (JK BMS over BLE, live). The Pi-based
+> paths in here are dead per the no-Pi pivot (`DECISIONS.md` §1). Shunt node scaffolded.
+
 **Status:** Pinned — flesh out BMS compatibility chart, then build shunt node
 
 ## Scope

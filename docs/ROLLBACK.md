@@ -3,6 +3,10 @@
 How to put any node back to a known-good state. Written before the first
 brain-cutover test (2026-07-11) and kept current as cutover proceeds.
 
+> **Branches -> tags (2026-07-11):** the historical branches were pruned after
+> consolidation into `main`; the rollback anchors live on as git **tags**
+> (`git checkout rollback/phase1-fleet` etc.). Same commits, immutable names.
+
 ## The one principle
 
 A node's behavior = **(git branch it was built from) + (LY_TEST_MODE in
@@ -14,11 +18,11 @@ not assumed from the branch.
 
 | Node | Branch | secrets mode | fw | Flash command |
 |------|--------|--------------|----|---------------|
-| bms  | `phase1-bms-bringup-cyd-port` | 2 (bench: Mac broker) | 0.2.0 | `pio run -e bms_ota -t upload` |
-| cyd  | `phase1-bms-bringup-cyd-port` | 2 | 1.0.0 | `pio run -e cyd_ota -t upload` |
-| fuel | `phase1-bms-bringup-cyd-port` | 2 | 0.11.0 | `pio run -e fuel_ota -t upload` |
-| gyro | `phase1-bms-bringup-cyd-port` | 2 | 0.2.0 | `pio run -e gyro_ota -t upload` |
-| wroom (brain) | `wroom-bringup` | 2 | 0.2.1 | `pio run -e wroom_ota -t upload` |
+| bms  | `rollback/phase1-fleet` (tag) | 2 (bench: Mac broker) | 0.2.0 | `pio run -e bms_ota -t upload` |
+| cyd  | `rollback/phase1-fleet` (tag) | 2 | 1.0.0 | `pio run -e cyd_ota -t upload` |
+| fuel | `rollback/phase1-fleet` (tag) | 2 | 0.11.0 | `pio run -e fuel_ota -t upload` |
+| gyro | `rollback/phase1-fleet` (tag) | 2 | 0.2.0 | `pio run -e gyro_ota -t upload` |
+| wroom (brain) | `rollback/wroom-0.2.1` (tag) | 2 | 0.2.1 | `pio run -e wroom_ota -t upload` |
 
 ## Procedure A — roll back a node that was pointed at the brain (mode 3 → mode 2)
 
@@ -42,7 +46,7 @@ of MQTT), so no cable is needed as long as the node is on the same WiFi as you.
 
 ## Procedure C — brain (wroom) rollback or removal
 
-- **Rollback:** earlier brain firmwares live as commits on `wroom-bringup`
+- **Rollback:** earlier brain firmwares live as commits on `rollback/wroom-0.2.1` (tag)
   (0.1.1 minimal node → 0.2.1 broker+AP). Checkout the commit, `pio run -e
   wroom_ota -t upload`.
 - **Removal (bench):** just power it off. While the fleet runs mode 2 (Mac
@@ -73,20 +77,20 @@ of MQTT), so no cable is needed as long as the node is on the same WiFi as you.
   was built at mode 2 and still reports to the Mac — harmless; optional cleanup
   is rebuilding wroom at mode 3 so it reports to itself). Bench mock publishers
   (temp/water sims) repointed to `192.168.8.156`. The baseline table above is
-  the way back: branch `phase1-bms-bringup-cyd-port` + `LY_TEST_MODE 2` per
+  the way back: branch `rollback/phase1-fleet` (tag) + `LY_TEST_MODE 2` per
   node, Procedure A — the Mac Mosquitto stays installed and ready.
 - _2026-07-11 (later):_ **brain OTA'd to fw 0.3.0** (`brain-config` @ `814cee1`:
   setup mode + captive portal + config store/distribution). Do-no-harm verified
   live (fleet zero heartbeat gaps through the flash). Brain rollback target is
-  now fw 0.2.1 on `wroom-bringup` (Procedure C). **fuel** also reflashed with the
+  now fw 0.2.1 on `rollback/wroom-0.2.1` (tag) (Procedure C). **fuel** also reflashed with the
   rebuilt (behaviorally identical) LandYachtNet — same branch/mode as the fleet.
 - _2026-07-11 (evening):_ **brain OTA'd to fw 0.4.0** (`brain-config` @ `6978252`:
   data-logging engine — PSRAM tier rings, `qio_opi` memory_type, LittleFS flush)
   and **cyd reflashed** with the TEMP HISTORY graph screen (+1KB MQTT buffer;
   version string still says 1.0.0 — cosmetic, bump next flash). Both verified
   heartbeating; logging verified end-to-end (query returned a real sample).
-  Brain rollback ladder: 0.3.0 = `814cee1`, 0.2.1 = `wroom-bringup` (Procedure C).
-  CYD rollback = its previous build on `wroom-bringup`/`phase1` branches.
+  Brain rollback ladder: 0.3.0 = `814cee1`, 0.2.1 = `rollback/wroom-0.2.1` (tag) (Procedure C).
+  CYD rollback = its previous build on `rollback/wroom-0.2.1` (tag)/`phase1` branches.
   ⚠ fw 0.3.0+ pending: phone captive-portal auto-popup test (7d) — the only
   unverified piece; everything Mac-testable passed.
 - _2026-07-11 (night):_ phone portal test PASSED (auto-pop + interview submit;

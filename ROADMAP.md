@@ -17,7 +17,7 @@ An inexpensive, no-internet-required camper-van sensor product:
 **Working / built:**
 - `shared/LandYachtNet/` — genuinely non-blocking WiFi+MQTT manager, auto-reconnect, auto-heartbeat (`landyacht/system/heartbeat`, 30s), TLS behind `LY_USE_TLS` compile flag, `secrets.h` pattern (gitignored, confirmed). This is good code — keep it as the backbone.
 - `gyro-node` and `landyacht_fuel_node` converted to PlatformIO (`src/main.cpp` canonical), both previously compiled green. Brick command removed from fuel `src/`, MPU-absent hang fixed, TLS bug fixed via shared lib.
-- `brain/` mock broker (Mosquitto, 1883 + ws 9001, anonymous-OK-for-van-LAN) written but never stood up.
+- `brain/` mock broker (Mosquitto) — superseded 2026-07-11: the real brain is **`modules/wroom-node/` fw 0.4.2** (ESP32-S3, PicoMQTT broker live with the whole fleet on it, van AP, captive-portal config, data logging); Mac Mosquitto retired to spectator/rollback.
 - CYD dashboard v0.2 (`landyacht_cyd_tft.ino`) deployed and working, but carries known bugs (no NTP, wake-tap falls through to buttons, no touch debounce → REBOOT spam, TEST_MODE doesn't gate creds).
 
 **Critical risks (fix before any new development):**
@@ -70,7 +70,9 @@ P1 and P2 can interleave (LVGL work happens in the SDL simulator on the Mac; hub
 
 ---
 
-## Phase 1 — CYD LVGL Dashboard Rebuild
+## Phase 1 — CYD LVGL Dashboard Rebuild ✅ DONE
+
+_As built: `modules/cyd-dashboard-lvgl` fw 1.3.0 live on hardware — LVGL 9, dual-resolution `ui_scale`, sim-first workflow, all screens incl. water fill/dump + history graphs._
 
 **Goal:** replace the v0.2 TFT_eSPI sketch with an LVGL 9 app that is resolution-portable.
 
@@ -88,7 +90,9 @@ P1 and P2 can interleave (LVGL work happens in the SDL simulator on the Mac; hub
 
 ---
 
-## Phase 2 — Hub Node (kills the internet dependency)
+## Phase 2 — Hub Node (kills the internet dependency) ✅ DONE
+
+_As built: the brain = `modules/wroom-node` fw 0.4.2 (ESP32-S3, not a C3) — PicoMQTT broker LIVE with the fleet on it (mode 3), van AP, captive-portal setup interview, config store/distribution, tiered data logging. Mode-0 AP cutover pending._
 
 **Goal:** dashboard works while boondocking with zero internet. This is product-fatal today; only Mac-Mosquitto masks it.
 
@@ -104,7 +108,9 @@ P1 and P2 can interleave (LVGL work happens in the SDL simulator on the Mac; hub
 
 ---
 
-## Phase 3 — Battery (top new feature)
+## Phase 3 — Battery (top new feature) ✅ BMS HALF DONE
+
+_As built: `modules/bms-node` fw 0.2.0 live — JK BMS over BLE (connect-and-probe), 4S/12V confirmed. Shunt node = scaffold only (`modules/shunt-node`, parts pending)._
 
 3.1 **BMS node**: ESP32 + NimBLE → JK BMS over BLE → publishes SOC/V/I/cell voltages/temps. Constraint: JK BMS accepts one BLE client — phone app is locked out while the node is connected; consider a connect-on-interval poll cycle so the phone can grab slots.
 3.2 **Shunt node**: XIAO ESP32-C3 + INA226 + 75mV/300A shunt in the main negative cable, *outside* the BMS fuse — true terminal current vs the BMS's claim. (Confirm inverter wattage before finalizing shunt rating; 300A/75mV is the safe 12V default.) ~$20 BOM. This node is also the natural home for shore-power detect (PC817) per README.
@@ -122,7 +128,9 @@ P1 and P2 can interleave (LVGL work happens in the SDL simulator on the Mac; hub
 
 ---
 
-## Phase 5 — OTA & Fleet Ops
+## Phase 5 — OTA & Fleet Ops ✅ DONE (ArduinoOTA path)
+
+_As built: ArduinoOTA in LandYachtNet fleet-wide, `[env:<node>_ota]` per module, auth via `LY_OTA_PASS` env var, heartbeat carries fw+ip, rollback per `docs/ROLLBACK.md`. (HTTP-pull-from-hub variant not built — push OTA proved sufficient.)_
 
 Deliberately last: it needs the P0.5 partition table, P2 hub firmware server, and `FW_VERSION` heartbeat already in place — after which it's small.
 - ArduinoOTA (push from Mac) for the bench; HTTP-pull from hub for deployed nodes.

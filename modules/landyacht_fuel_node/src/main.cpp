@@ -22,7 +22,11 @@
 // ── Behaviour flags follow the network mode in secrets.h ─────
 #if LY_TEST_MODE
   #define USE_POT             true
-  #define FORCE_FILL_MODE     true
+  // 0.11.1: was true — forced every bench boot into filling mode, which
+  // latched the fill state now that the sender is wired to the REAL tank.
+  // USE_POT + cadences left untouched: whether the sender sits on the pot
+  // input or the production input is a wiring question for Tai.
+  #define FORCE_FILL_MODE     false
   #define PUBLISH_NORMAL_MS   15000UL
   #define PUBLISH_FILL_MS     5000UL
   #define USE_TEST_BUTTONS    true
@@ -50,7 +54,7 @@ static const float MAX_DISPLAY_PCT   = 99.0f;
 
 TFT_eSPI tft = TFT_eSPI();
 TFT_eSprite spr = TFT_eSprite(&tft);
-LandYachtNet net("fuel", "0.11.0"); // v0.10 lineage + PlatformIO/LandYachtNet
+LandYachtNet net("fuel", "0.11.1"); // 0.11.1: bench no longer forces fill mode
 
 static const int SCR_W = 240;
 static const int SCR_H = 135;
